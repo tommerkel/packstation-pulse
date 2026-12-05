@@ -4,23 +4,28 @@ import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { z } from "zod";
-import { LocateFixed, Star } from "lucide-react";
+import { LocateFixed } from "lucide-react";
 import { Header } from "@/components/app/Header";
 import { FreeBadges } from "@/components/app/FreeBadges";
+import { SizeFilter } from "@/components/app/SizeFilter";
+import { SizeSummary } from "@/components/app/SizeSummary";
+import { StationCard } from "@/components/app/StationCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFavorites } from "@/hooks/use-favorites";
-import { parseStationQuery } from "@/lib/dhl";
+import { distanceLabel, parseStationQuery, sizeSchema } from "@/lib/dhl";
+import type { Size } from "@/lib/dhl";
+import { stationsWithFreeSize, totalFreeBySize } from "@/lib/filter";
 import { getStationsLive, searchStations } from "@/lib/stations.functions";
 
 const StationMap = lazy(() => import("@/components/app/StationMap").then((m) => ({ default: m.StationMap })));
 
 export const Route = createFileRoute("/")({
-  validateSearch: z.object({ q: z.coerce.string().optional() }),
+  validateSearch: z.object({ q: z.coerce.string().optional(), size: sizeSchema.optional() }),
   head: () => ({
     meta: [
       { title: "Fachfinder — live free DHL Packstation lockers" },
-      { name: "description", content: "Search Packstations by postcode or station number and see free S/M/L/XL compartments right now." },
+      { name: "description", content: "Search Packstations by postcode or station number, filter by compartment size and see free S/M/L/XL compartments right now." },
       { property: "og:title", content: "Fachfinder — live free DHL Packstation lockers" },
       { property: "og:description", content: "Free Packstation compartments around you, right now." },
       { property: "og:type", content: "website" },
@@ -31,7 +36,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { q } = Route.useSearch();
+  const { q, size } = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
   const [text, setText] = useState(q ?? "");
   const search = useServerFn(searchStations);
@@ -56,6 +61,17 @@ function Index() {
     queryFn: () => live({ data: { keys: favorites } }),
     enabled: favorites.length > 0,
   });
+
+  const liveRows = liveQ.data ?? [];
+  const liveReady = liveQ.data !== undefined || keys.length === 0;
+  const totals = totalFreeBySize(liveRows);
+  const shown = size === undefined || !liveReady ? stations : stationsWithFreeSize(stations, liveRows, size);
+  const first = shown[0];
+  const nearest = size !== undefined && liveReady && first !== undefined ? { size, station: first } : null;
+
+  const setSize = (next?: Size): void => {
+    void navigate({ search: { q, size: next } });
+  };
 
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
@@ -145,40 +161,61 @@ function Index() {
 
         {stations.length > 0 && (
           <section className="space-y-4">
-            <Suspense fallback={<div className="h-80 rounded-lg bg-muted" />}>
-              <StationMap stations={stations} />
-            </Suspense>
-            <h2 className="font-display text-2xl font-bold">{stations.length} Packstations near {placeLabel}</h2>
-            <ul className="space-y-3">
-              {stations.map((s) => {
-                const d = liveQ.data?.find((x) => x.key === s.key);
-                return (
-                  <li key={s.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_16rem_auto]">
-                    <Link to="/station/$key" params={{ key: s.key }} className="min-w-0">
-                      <div className="flex items-center gap-1 truncate font-bold">
-                        Packstation {s.number}
-                      </div>
-                      <div className="truncate text-sm text-muted-foreground">
-                        {s.street}, {s.zip} {s.city} · {Math.round(s.distance)} m
-                      </div>
-                    </Link>
-                    <div className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto">
-                      {d === undefined ? <div className="h-10 animate-pulse rounded bg-muted" /> : <FreeBadges free={d.free} />}
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={isFav(s.key) ? "Remove favorite" : "Add favorite"}
-                      onClick={() => {
-                        toggle(s.key);
-                      }}
-                      className="col-start-2 row-start-1 shrink-0 sm:col-start-auto sm:row-start-auto"
-                    >
-                      <Star className={isFav(s.key) ? "fill-primary text-brand" : "text-muted-foreground"} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <SizeSummary totals={totals} />
+            <SizeFilter value={size} shown={shown.length} onChange={setSize} />
+            {size !== undefined && !liveReady && <p className="text-muted-foreground">Checking live availability…</p>}
+            <h2 className="font-display text-2xl font-bold">
+              {size === undefined
+                ? `${stations.length} Packstations near ${placeLabel}`
+                : `${shown.length} of ${stations.length} Packstations near ${placeLabel} have a free ${size.toUpperCase()}`}
+            </h2>
+            {nearest !== null && (
+              <p className="font-medium text-ok">
+                Nearest with a free {nearest.size.toUpperCase()}: Packstation {nearest.station.number} ·{" "}
+                {distanceLabel(nearest.station.distance)}
+              </p>
+            )}
+            {shown.length > 0 && (
+              <Suspense fallback={<div className="h-80 rounded-lg bg-muted" />}>
+                <StationMap stations={shown} />
+              </Suspense>
+            )}
+            {size !== undefined && liveReady && shown.length === 0 && (
+              <div className="rounded-lg border border-border bg-card p-6 text-center">
+                <p className="font-medium">
+                  None of the {stations.length} Packstations near {placeLabel} has a free {size.toUpperCase()} right now.
+                </p>
+                <Button
+                  className="mt-3 bg-brand font-bold text-brand-foreground hover:bg-brand/90"
+                  onClick={() => {
+                    setSize();
+                  }}
+                >
+                  Show all sizes
+                </Button>
+              </div>
+            )}
+            {liveReady ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {shown.map((s) => (
+                  <StationCard
+                    key={s.key}
+                    station={s}
+                    live={liveQ.data?.find((x) => x.key === s.key) ?? null}
+                    favorite={isFav(s.key)}
+                    onToggle={() => {
+                      toggle(s.key);
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {shown.slice(0, 4).map((s) => (
+                  <div key={s.key} className="h-48 animate-pulse rounded-lg bg-muted" />
+                ))}
+              </div>
+            )}
           </section>
         )}
         <p className="pt-8 text-xs text-muted-foreground">Unofficial, open-source tool. Data from DHL's public location finder.</p>

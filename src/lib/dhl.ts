@@ -5,6 +5,8 @@ export type Size = (typeof SIZES)[number];
 
 export type Free = Record<Size, number>;
 
+export const sizeSchema = z.enum(SIZES);
+
 export interface StationSummary {
   key: string;
   number: string;
@@ -79,6 +81,15 @@ export function toDetail(l: DhlLocation): StationDetail {
         : { s: live.freeCompartmentsS, m: live.freeCompartmentsM, l: live.freeCompartmentsL, xl: live.freeCompartmentsXl },
     updatedAt: live === null || live === undefined || live.sourceTimestamp === "" ? null : live.sourceTimestamp,
   };
+}
+
+/**
+ * Distance from the searched point as a short label, e.g. "154 m away".
+ * @param metres Distance in metres.
+ * @returns Label with the matching unit.
+ */
+export function distanceLabel(metres: number): string {
+  return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km away` : `${Math.round(metres)} m away`;
 }
 
 /**
