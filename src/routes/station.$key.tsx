@@ -2,7 +2,9 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Star } from "lucide-react";
+import { ExternalLink, Link2, Navigation, Star } from "lucide-react";
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { Header } from "@/components/app/Header";
 import { FreeBadges } from "@/components/app/FreeBadges";
@@ -83,8 +85,34 @@ function StationPage() {
           >
             <Star className={isFav(s.key) ? "fill-primary text-brand" : ""} /> {isFav(s.key) ? "Favorite" : "Add to favorites"}
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void navigator.clipboard.writeText(window.location.href).then(() => {
+                toast.success("Link copied — bookmark or share it");
+                return null;
+              });
+            }}
+          >
+            <Link2 /> Copy link
+          </Button>
+          <Button variant="outline" asChild>
+            <a href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`} target="_blank" rel="noreferrer">
+              <Navigation /> Directions
+            </a>
+          </Button>
+          <Button variant="outline" asChild>
+            <a href={`https://www.dhl.de/de/privatkunden/dhl-standorte-finden.html?locationType=PACKSTATION&address=${encodeURIComponent(`${s.zip} ${s.street}`)}`} target="_blank" rel="noreferrer">
+              <ExternalLink /> On dhl.de
+            </a>
+          </Button>
         </div>
+        <p className="mt-3 text-sm text-foreground/80">
+          {s.openAllDay ? "Open 24/7" : "Limited opening hours"}
+          {s.capacity === null ? "" : ` · ${s.capacity} compartments`} · Station number {s.number}, postcode {s.zip}
+        </p>
       </Header>
+      <Toaster />
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-8">
         <section className="rounded-lg border border-border bg-card p-6">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">

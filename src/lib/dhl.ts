@@ -19,6 +19,7 @@ export interface StationSummary {
 
 export interface StationDetail extends StationSummary {
   status: string;
+  openAllDay: boolean;
   capacity: number | null;
   free: Free | null;
   updatedAt: string | null;
@@ -70,6 +71,7 @@ export function toDetail(l: DhlLocation): StationDetail {
   return {
     ...toSummary(l),
     status: info("packstation_betriebsstatus") ?? "",
+    openAllDay: info("open_all_day") === "true",
     capacity: cap === undefined ? null : Number(cap),
     free:
       live === null || live === undefined

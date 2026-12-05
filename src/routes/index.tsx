@@ -155,7 +155,9 @@ function Index() {
                 return (
                   <li key={s.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_16rem_auto]">
                     <Link to="/station/$key" params={{ key: s.key }} className="min-w-0">
-                      <div className="truncate font-bold">Packstation {s.number}</div>
+                      <div className="flex items-center gap-1 truncate font-bold">
+                        Packstation {s.number}
+                      </div>
                       <div className="truncate text-sm text-muted-foreground">
                         {s.street}, {s.zip} {s.city} · {Math.round(s.distance)} m
                       </div>
