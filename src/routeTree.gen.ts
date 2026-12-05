@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as StationKeyRouteImport } from './routes/station.$key'
+import { Route as ApiPublicJobsSnapshotRouteImport } from './routes/api/public/jobs/snapshot'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StationKeyRoute = StationKeyRouteImport.update({
+  id: '/station/$key',
+  path: '/station/$key',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicJobsSnapshotRoute = ApiPublicJobsSnapshotRouteImport.update({
+  id: '/api/public/jobs/snapshot',
+  path: '/api/public/jobs/snapshot',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/station/$key': typeof StationKeyRoute
+  '/api/public/jobs/snapshot': typeof ApiPublicJobsSnapshotRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/station/$key': typeof StationKeyRoute
+  '/api/public/jobs/snapshot': typeof ApiPublicJobsSnapshotRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/station/$key': typeof StationKeyRoute
+  '/api/public/jobs/snapshot': typeof ApiPublicJobsSnapshotRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/station/$key' | '/api/public/jobs/snapshot'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/station/$key' | '/api/public/jobs/snapshot'
+  id: '__root__' | '/' | '/station/$key' | '/api/public/jobs/snapshot'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  StationKeyRoute: typeof StationKeyRoute
+  ApiPublicJobsSnapshotRoute: typeof ApiPublicJobsSnapshotRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/station/$key': {
+      id: '/station/$key'
+      path: '/station/$key'
+      fullPath: '/station/$key'
+      preLoaderRoute: typeof StationKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/snapshot': {
+      id: '/api/public/jobs/snapshot'
+      path: '/api/public/jobs/snapshot'
+      fullPath: '/api/public/jobs/snapshot'
+      preLoaderRoute: typeof ApiPublicJobsSnapshotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  StationKeyRoute: StationKeyRoute,
+  ApiPublicJobsSnapshotRoute: ApiPublicJobsSnapshotRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

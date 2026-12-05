@@ -1,29 +1,26 @@
-# Welcome to your Lovable project
+# Fachfinder — live DHL Packstation lockers
 
-This project was built with [Lovable](https://lovable.dev).
+Unofficial, open-source web app that shows free S/M/L/XL compartments at DHL Packstations in Germany, right now — plus "best time" insights from history.
 
-## Build with Lovable
+## Features
+- Search by postcode, address or station number (e.g. `20537 175`)
+- Map of nearby Packstations with live free compartments per size
+- Favorites (saved in your browser)
+- History snapshots every 15 minutes and a weekday × time-of-day availability grid ("M lockers are usually free Tue mornings")
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+## Data source
+DHL's public location finder:
+- `GET https://www.dhl.de/int-postfinder/webservice/rest/v1/nearbySearch?address=<text>`
+- `GET https://www.dhl.de/int-postfinder/webservice/rest/v1/locationByPrimaryKeyPF/1-<zip><station>` → includes `liveStatus.freeCompartmentsS/M/L/Xl`
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+This project is not affiliated with DHL. Be gentle with the API.
+
+## Stack
+TanStack Start, React, Tailwind CSS, Leaflet + OpenStreetMap, Recharts, Postgres (Lovable Cloud).
 
 ## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
+bunx vitest run
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS

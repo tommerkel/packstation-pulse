@@ -52,3 +52,10 @@ belong to this project, so change one only when the user asks for a different
 standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 `@oxlint/plugins` and `oxlint-tsgolint`, so keep them even when a tool reports
 them unused.
+
+## Packstation board
+- DHL data comes only via server code in `src/lib/dhl.server.ts` (public postfinder endpoints `nearbySearch` and `locationByPrimaryKeyPF`); the browser never calls DHL directly — avoids CORS and keeps one place to adapt if DHL changes the API.
+- Station keys are `1-<postcode><3-digit station no.>`; parsing lives in `src/lib/dhl.ts`.
+- History: every station page view and the 15-minute `/api/public/jobs/snapshot` schedule write rows to `snapshots`; tables are server-only (RLS on, no anon/authenticated grants).
+- Best-time insights are pure functions in `src/lib/insights.ts` (Berlin time slots), tested in `src/test/insights.test.ts`; insights show only after 20 snapshots.
+- Favorites are stored per browser in localStorage (no accounts).
