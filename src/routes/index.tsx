@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { z } from "zod";
-import { Star } from "lucide-react";
+import { LocateFixed, Star } from "lucide-react";
 import { Header } from "@/components/app/Header";
 import { FreeBadges } from "@/components/app/FreeBadges";
 import { Button } from "@/components/ui/button";
@@ -57,6 +57,32 @@ function Index() {
     enabled: favorites.length > 0,
   });
 
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState<string | null>(null);
+  const isCoords = q !== undefined && /^-?\d+\.\d+,-?\d+\.\d+$/u.test(q);
+  const placeLabel = isCoords ? "your location" : `“${q ?? ""}”`;
+
+  const useLocation = (): void => {
+    setLocError(null);
+    if (!("geolocation" in navigator)) {
+      setLocError("Your browser can't share a location. Type a postcode instead.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setText("");
+        void navigate({ search: { q: `${pos.coords.latitude.toFixed(4)},${pos.coords.longitude.toFixed(4)}` } });
+      },
+      () => {
+        setLocating(false);
+        setLocError("Location not available. Allow location access or type a postcode.");
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+    );
+  };
+
   const onSubmit = (e: SyntheticEvent<HTMLFormElement>): void => {
     e.preventDefault();
     const key = parseStationQuery(text);
@@ -71,12 +97,20 @@ function Index() {
     <div className="min-h-screen bg-background">
       <Header title="Fachfinder" subtitle="Free compartments at Packstations around you, right now.">
         <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-2 rounded-lg bg-card p-4 shadow-sm sm:flex-row">
+          <Button
+            type="button"
+            onClick={useLocation}
+            disabled={locating}
+            className="h-12 bg-brand px-6 font-bold text-brand-foreground hover:bg-brand/90"
+          >
+            <LocateFixed /> {locating ? "Locating…" : "Use my location"}
+          </Button>
           <Input
             value={text}
             onChange={(e) => {
               setText(e.target.value);
             }}
-            placeholder="Postcode, address, or station e.g. 20537 175"
+            placeholder="or postcode, address, station e.g. 20537 175"
             aria-label="Search"
             className="h-12"
           />
@@ -84,6 +118,7 @@ function Index() {
             Search
           </Button>
         </form>
+        {locError !== null && <p className="mt-2 text-sm font-medium text-brand">{locError}</p>}
       </Header>
 
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-8">
@@ -102,18 +137,18 @@ function Index() {
         )}
 
         {q === undefined && favorites.length === 0 && (
-          <p className="py-16 text-center text-muted-foreground">Type a postcode, an address or a station number to start.</p>
+          <p className="py-16 text-center text-muted-foreground">Share your location or type a postcode, address or station number to start.</p>
         )}
         {results.isFetching && <p className="text-muted-foreground">Searching…</p>}
         {results.data?.error !== null && results.data?.error !== undefined && <p className="text-destructive">{results.data.error}</p>}
-        {results.isSuccess && stations.length === 0 && <p className="text-muted-foreground">No Packstations found near “{q}”.</p>}
+        {results.isSuccess && stations.length === 0 && <p className="text-muted-foreground">No Packstations found near {placeLabel}.</p>}
 
         {stations.length > 0 && (
           <section className="space-y-4">
             <Suspense fallback={<div className="h-80 rounded-lg bg-muted" />}>
               <StationMap stations={stations} />
             </Suspense>
-            <h2 className="font-display text-2xl font-bold">{stations.length} Packstations near “{q}”</h2>
+            <h2 className="font-display text-2xl font-bold">{stations.length} Packstations near {placeLabel}</h2>
             <ul className="space-y-3">
               {stations.map((s) => {
                 const d = liveQ.data?.find((x) => x.key === s.key);
